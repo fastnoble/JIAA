@@ -1,0 +1,79 @@
+package com.benjamin.jiaa.jiaa.model;
+
+import java.util.Map;
+
+public class AnalysisResult {
+    private double authenticityScore;
+    private double metadataScore;
+    private double elaScore;
+    private double noiseScore;
+    private String reasoning;
+    private Map<String, Object> metadata;
+    private Map<String, Object> elaResult;
+    private Map<String, Object> noiseResult;
+
+    public double getAuthenticityScore() {
+        return authenticityScore;
+    }
+
+    public void setAuthenticityScore(double authenticityScore) {
+        this.authenticityScore = authenticityScore;
+    }
+    
+    public double getMetadataScore() {
+        return metadataScore;
+    }
+    
+    public void setMetadataScore(double metadataScore) {
+        this.metadataScore = metadataScore;
+    }
+
+    public double getElaScore() {
+        return elaScore;
+    }
+
+    public void setElaScore(double elaScore) {
+        this.elaScore = elaScore;
+    }
+
+    public double getNoiseScore() {
+        return noiseScore;
+    }
+
+    public void setNoiseScore(double noiseScore) {
+        this.noiseScore = noiseScore;
+    }
+
+    public String getReasoning() {
+        return reasoning;
+    }
+
+    public void setReasoning(String reasoning) {
+        this.reasoning = reasoning;
+    }
+
+    public Map<String, Object> getMetadata() {
+        return metadata;
+    }   
+    
+    public void setMetadata(Map<String, Object> metadata) {
+        this.metadata = metadata;
+    }
+
+    public Map<String, Object> getEla() {
+        return elaResult;
+    }
+    
+    public void setEla(Map<String, Object> elaResult) {
+        this.elaResult = elaResult;
+    }
+    
+    public Map<String, Object> getNoise() {
+        return noiseResult;
+    }
+
+    public void setNoise(Map<String, Object> noiseResult) {
+        this.noiseResult = noiseResult;
+    }
+    
+}
