@@ -1,6 +1,7 @@
 package com.benjamin.jiaa.jiaa.service;
 
 import com.benjamin.jiaa.jiaa.analysis.detectors.ELADetector;
+import com.benjamin.jiaa.jiaa.analysis.detectors.JPEGCompressionDetector;
 import com.benjamin.jiaa.jiaa.analysis.detectors.MetadataDetector;
 import com.benjamin.jiaa.jiaa.analysis.detectors.NoiseDetector;
 import com.benjamin.jiaa.jiaa.exception.ImageReadException;
@@ -26,17 +27,17 @@ public class ImageAnalysisServiceTest {
     private MetadataDetector metadataDetector;
     private ELADetector elaDetector;
     private NoiseDetector noiseDetector;
+    private JPEGCompressionDetector jpegDetector;
 
     private MultipartFile multipartFile;
 
     @BeforeEach
     void setup() throws Exception {
-        // Mock detectors
         metadataDetector = mock(MetadataDetector.class);
         elaDetector = mock(ELADetector.class);
         noiseDetector = mock(NoiseDetector.class);
+        jpegDetector = mock(JPEGCompressionDetector.class);
 
-        // Inject mocks via reflection (since fields are final)
         service = new ImageAnalysisService();
 
         var mdField = ImageAnalysisService.class.getDeclaredField("metadataDetector");
@@ -51,7 +52,10 @@ public class ImageAnalysisServiceTest {
         noiseField.setAccessible(true);
         noiseField.set(service, noiseDetector);
 
-        // Mock MultipartFile with a tiny valid PNG
+        var jpegField = ImageAnalysisService.class.getDeclaredField("jpegCompressionDetector");
+        jpegField.setAccessible(true);
+        jpegField.set(service, jpegDetector);
+
         BufferedImage img = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);
         var baos = new java.io.ByteArrayOutputStream();
         ImageIO.write(img, "png", baos);
@@ -59,7 +63,6 @@ public class ImageAnalysisServiceTest {
         multipartFile = mock(MultipartFile.class);
         when(multipartFile.getInputStream()).thenReturn(new ByteArrayInputStream(baos.toByteArray()));
 
-        // Allow transferTo() to succeed
         doAnswer(invocation -> {
             File f = invocation.getArgument(0);
             try (var out = new java.io.FileOutputStream(f)) {
@@ -71,7 +74,6 @@ public class ImageAnalysisServiceTest {
 
     @Test
     void testAnalyzeImage_success() {
-        // Mock detector outputs
         when(metadataDetector.analyze(any(File.class)))
                 .thenReturn(Map.of("metadataScore", 0.5));
 
@@ -81,20 +83,26 @@ public class ImageAnalysisServiceTest {
         when(noiseDetector.analyze(any(File.class)))
                 .thenReturn(Map.of("noiseScore", 0.6));
 
+        when(jpegDetector.analyze(any(File.class)))
+                .thenReturn(Map.of("jpegScore", 0.4));
+
         AnalysisResult result = service.analyzeImage(multipartFile);
 
         assertNotNull(result);
 
-        // Verify scores
         assertEquals(0.5, result.getMetadataScore());
         assertEquals(0.7, result.getElaScore());
         assertEquals(0.6, result.getNoiseScore());
+        assertEquals(0.4, result.getJpegScore());
 
-        // Authenticity score = 0.5*0.2 + 0.7*0.4 + 0.6*0.4
-        double expected = (0.5 * 0.2) + (0.7 * 0.4) + (0.6 * 0.4);
+        double expected =
+                (0.5 * 0.2) +
+                (0.7 * 0.0) +
+                (0.6 * 0.6) +
+                (0.4 * 0.2);
+
         assertEquals(expected, result.getAuthenticityScore(), 0.0001);
 
-        // Reasoning should not be empty
         assertNotNull(result.getReasoning());
         assertFalse(result.getReasoning().isBlank());
     }
@@ -102,7 +110,7 @@ public class ImageAnalysisServiceTest {
     @Test
     void testAnalyzeImage_missingMetadataScore_usesFallback() {
         when(metadataDetector.analyze(any(File.class)))
-                .thenReturn(Map.of()); // no metadataScore key
+                .thenReturn(Map.of());
 
         when(elaDetector.analyze(any(File.class)))
                 .thenReturn(Map.of("elaScore", 0.3));
@@ -110,9 +118,12 @@ public class ImageAnalysisServiceTest {
         when(noiseDetector.analyze(any(File.class)))
                 .thenReturn(Map.of("noiseScore", 0.4));
 
+        when(jpegDetector.analyze(any(File.class)))
+                .thenReturn(Map.of("jpegScore", 0.5));
+
         AnalysisResult result = service.analyzeImage(multipartFile);
 
-        assertEquals(1.0, result.getMetadataScore()); // fallback
+        assertEquals(1.0, result.getMetadataScore());
     }
 
     @Test
@@ -129,17 +140,24 @@ public class ImageAnalysisServiceTest {
         r.setMetadataScore(0.2);
         r.setElaScore(0.5);
         r.setNoiseScore(0.8);
+        r.setJpegScore(0.4);
 
-        double expected = (0.2 * 0.2) + (0.5 * 0.4) + (0.8 * 0.4);
+        double expected =
+                (0.2 * 0.2) +
+                (0.5 * 0.0) +
+                (0.8 * 0.6) +
+                (0.4 * 0.2);
 
         double actual = invokeComputeScore(service, r);
         assertEquals(expected, actual, 0.0001);
     }
 
-    // Helper to call private computeAuthenticityScore()
     private double invokeComputeScore(ImageAnalysisService svc, AnalysisResult r) {
         try {
-            var m = ImageAnalysisService.class.getDeclaredMethod("computeAuthenticityScore", AnalysisResult.class);
+            var m = ImageAnalysisService.class.getDeclaredMethod(
+                    "computeAuthenticityScore",
+                    AnalysisResult.class
+            );
             m.setAccessible(true);
             return (double) m.invoke(svc, r);
         } catch (Exception e) {
@@ -147,4 +165,3 @@ public class ImageAnalysisServiceTest {
         }
     }
 }
-

@@ -7,10 +7,12 @@ public class AnalysisResult {
     private double metadataScore;
     private double elaScore;
     private double noiseScore;
+    private double jpegScore;
     private String reasoning;
     private Map<String, Object> metadata;
     private Map<String, Object> elaResult;
     private Map<String, Object> noiseResult;
+    private Map<String, Object> jpegResults;
 
     public double getAuthenticityScore() {
         return authenticityScore;
@@ -42,6 +44,14 @@ public class AnalysisResult {
 
     public void setNoiseScore(double noiseScore) {
         this.noiseScore = noiseScore;
+    }
+
+    public double getJpegScore() {
+        return jpegScore;
+    } 
+
+    public void setJpegScore(double jpegScore) {
+        this.jpegScore = jpegScore;
     }
 
     public String getReasoning() {
@@ -76,4 +86,12 @@ public class AnalysisResult {
         this.noiseResult = noiseResult;
     }
     
+    public Map<String, Object> getJpegResults() {
+        return jpegResults;
+    }   
+
+    public void setJpegResults(Map<String, Object> jpegResults) {
+        this.jpegResults = jpegResults;
+    }
+
 }

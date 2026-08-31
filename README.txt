@@ -1,8 +1,12 @@
 📸 JIAA — Java Image Authenticity Analyzer
-A lightweight Spring Boot service for analyzing the authenticity of images using metadata inspection, Error Level Analysis (ELA), noise analysis, and a reasoning engine that produces human‑readable explanations.
+A lightweight Spring Boot service for analyzing the authenticity of images using metadata inspection, 
+Error Level Analysis (ELA), noise analysis, JPEG compression analysis and a reasoning engine that produces human‑readable explanations.
 
 This project is currently a backend‑only REST service with no UI and no deployment target.
 It is intended for local experimentation, learning, and future expansion.
+
+Note: This tool is designed for photographic images. Cartoon-style illustrations (AI-generated or human-made) are not supported 
+and may be incorrectly classified as authentic.
 
 🚀 Features
 🔍 Image Analysis Pipeline
@@ -14,12 +18,18 @@ ELADetector — performs Error Level Analysis to detect potential tampering
 
 NoiseDetector — analyzes noise patterns for inconsistencies
 
+JPEGCompressionDetector - analyzes the internal compression structure of a JPEG image
+                          to identify signs of manipulation, recompression, or synthetic generation.
+                          JPEG files store their compression settings in quantization tables, which define how much detail is preserved 
+                          or discarded during encoding. These tables act like a fingerprint of the device or software that produced the image.
+
 Each detector contributes to an overall authenticity score, weighted as:
 
-Detector	Weight
-Metadata	0.2
-ELA	        0.4
-Noise	    0.4
+Detector	        Weight
+Metadata	        0.2
+ELA	                0.0 --Disabled for now due to inconsistencies in test results
+Noise	            0.6
+JPEG Compression    0.2
 
 
 🧠 Reasoning Engine

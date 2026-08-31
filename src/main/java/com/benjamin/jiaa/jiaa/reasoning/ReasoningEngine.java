@@ -10,21 +10,22 @@ public class ReasoningEngine {
         double metadata = result.getMetadataScore();
         double ela = result.getElaScore();
         double noise = result.getNoiseScore();
+        double jpeg = result.getJpegScore();
         double auth = result.getAuthenticityScore();
 
         // -----------------------------
-        // Metadata Reasoning (updated)
+        // Metadata Reasoning
         // -----------------------------
-        if (metadata <= 0.2) {
-            sb.append("Metadata is minimal or missing, which is common for real photos that have been compressed, uploaded, or edited by apps. ");
+        if (metadata <= 0.3) {
+            sb.append("Metadata shows signs of editing software or modification, which may indicate manipulation.");
         } else if (metadata <= 0.5) {
-            sb.append("Metadata contains some indicators of editing or export, but nothing strongly suspicious. ");
+            sb.append("Metadata contains nothing strongly suspicious, however no definitive indicators of authenticity are present. ");
         } else {
-            sb.append("Metadata shows signs of editing software or modification, which may indicate manipulation. ");
+            sb.append("Metadata shows indicators of authenticity, such as camera make/model and EXIF data. ");
         }
 
         // -----------------------------
-        // ELA Reasoning (updated)
+        // ELA Reasoning
         // -----------------------------
         if (ela < 0.2) {
             sb.append("Compression analysis shows unusually uniform error levels, which can indicate synthetic generation or heavy editing. ");
@@ -35,10 +36,9 @@ public class ReasoningEngine {
         }
 
         // -----------------------------
-        // Noise Reasoning (updated)
+        // Noise Reasoning
         // -----------------------------
-        // IMPORTANT: High noise = authentic, low noise = suspicious
-        if (noise < 0.3) {
+        if (noise < 0.4) {
             sb.append("Noise texture is unusually smooth or uniform, which is common in AI-generated images. ");
         } else if (noise < 0.6) {
             sb.append("Noise characteristics appear mostly natural with minor irregularities. ");
@@ -46,12 +46,24 @@ public class ReasoningEngine {
             sb.append("Noise texture is chaotic and natural, strongly consistent with real photographic images. ");
         }
 
+        
+        // -----------------------------
+        // JPEG Compression Reasoning (NEW)
+        // -----------------------------
+        if (jpeg > 0.8) {
+            sb.append("JPEG compression appears normal and consistent with typical camera-generated JPEG images. ");
+        } else if (jpeg > 0.5) {
+            sb.append("JPEG compression shows moderate irregularities that may indicate editing, recompression, or export through social media platforms. ");
+        } else {
+            sb.append("JPEG compression characteristics are highly suspicious, suggesting heavy recompression, multiple exports, or non-standard encoding. ");
+        }
+
         // -----------------------------
         // Final Authenticity Reasoning
         // -----------------------------
-        if (auth < 0.25) {
+        if (auth < 0.35) {
             sb.append("Overall, the image shows strong indicators of synthetic generation or heavy manipulation.");
-        } else if (auth < 0.45) {
+        } else if (auth < 0.5) {
             sb.append("Overall, the image contains some suspicious characteristics but still leans toward being authentic.");
         } else if (auth < 0.75) {
             sb.append("Overall, the image appears authentic with minor characteristics worth reviewing.");

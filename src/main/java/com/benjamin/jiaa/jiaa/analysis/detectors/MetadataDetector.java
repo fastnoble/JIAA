@@ -10,6 +10,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class MetadataDetector {
+    public static final double DEFAULT_METADATA_SCORE = 0.5; // Default score for non-image or unreadable files
+    public static final double EDITING_INDICATOR_PENALTY = 0.6; // Penalty for each editing indicator found
 
     public Map<String, Object> analyze(File imageFile) {
         Map<String, Object> result = new HashMap<>();
@@ -64,17 +66,26 @@ public class MetadataDetector {
             // - Missing EXIF is NOT suspicious (common in real photos)
             // - Camera info is a strong authenticity signal
             // - Editing software increases suspicion
-            double score;
-
+            double score = DEFAULT_METADATA_SCORE;
+            if (hasCameraInfo) {
+                score = 1.0; // strong authenticity signal
+            } 
             if (editIndicators > 0) {
-                score = Math.min(1.0, 0.3 + (editIndicators * 0.2)); // editing detected
-            } else if (hasCameraInfo) {
-                score = 0.0; // strong authenticity signal
-            } else if (hasExif) {
-                score = 0.1; // weak authenticity signal
-            } else {
-                score = 0.2; // neutral — not suspicious
+                score = Math.max(0.0, score - (editIndicators * EDITING_INDICATOR_PENALTY)); // editing detected
             }
+            if (hasExif) {
+                score = Math.min(1.0, score + .1); // editing detected // weak authenticity signal
+            }
+            
+            // if (editIndicators > 0) {
+            //     score = Math.min(1.0, 0.3 + (editIndicators * 0.2)); // editing detected
+            // } else if (hasCameraInfo) {
+            //     score = 0.0; // strong authenticity signal
+            // } else if (hasExif) {
+            //     score = 0.1; // weak authenticity signal
+            // } else {
+            //     score = 0.2; // neutral — not suspicious
+            // }
 
             result.put("metadataTags", tags);
             result.put("metadataScore", score);

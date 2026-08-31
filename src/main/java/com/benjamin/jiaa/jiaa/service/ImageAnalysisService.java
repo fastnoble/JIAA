@@ -3,6 +3,7 @@ package com.benjamin.jiaa.jiaa.service;
 import com.benjamin.jiaa.jiaa.model.AnalysisResult;
 import com.benjamin.jiaa.jiaa.reasoning.ReasoningEngine;
 import com.benjamin.jiaa.jiaa.analysis.detectors.ELADetector;
+import com.benjamin.jiaa.jiaa.analysis.detectors.JPEGCompressionDetector;
 import com.benjamin.jiaa.jiaa.analysis.detectors.MetadataDetector;
 import com.benjamin.jiaa.jiaa.analysis.detectors.NoiseDetector;
 import com.benjamin.jiaa.jiaa.exception.ImageReadException;
@@ -19,12 +20,14 @@ import java.util.Map;
 public class ImageAnalysisService {
 
     private final double METADATA_WEIGHT = 0.2;
-    private final double ELA_WEIGHT = 0.4;
-    private final double NOISE_WEIGHT = 0.4;
+    private final double ELA_WEIGHT = 0.0;
+    private final double NOISE_WEIGHT = 0.6;
+    private final double JPEG_WEIGHT = 0.2;
 
     private final MetadataDetector metadataDetector = new MetadataDetector();
     private final ELADetector elaDetector = new ELADetector();
     private final NoiseDetector noiseDetector = new NoiseDetector();
+    private final JPEGCompressionDetector jpegCompressionDetector = new JPEGCompressionDetector();
 
     public AnalysisResult analyzeImage(MultipartFile file) {
         // Load image (you may use this later for ELA or noise detectors)
@@ -78,6 +81,16 @@ public class ImageAnalysisService {
             result.setNoiseScore((double) noiseResult.get("noiseScore"));
         }
 
+        // Call JPEG compression detector
+        Map<String, Object> jpegResult = jpegCompressionDetector.analyze(tempFile);
+        result.setJpegResults(jpegResult);
+
+        double jpegScore = 0.23; // default fallback
+        if (jpegResult.containsKey("jpegScore")) {
+            jpegScore = (double) jpegResult.get("jpegScore");
+            result.setJpegScore(jpegScore);
+        }
+
        // Compute authenticityScore once all detectors exist
        double finalScore = computeAuthenticityScore(result);
        result.setAuthenticityScore(finalScore);
@@ -92,10 +105,12 @@ public class ImageAnalysisService {
        double metadata = result.getMetadataScore();
        double ela = result.getElaScore();
        double noise = result.getNoiseScore();
+       double jpeg = result.getJpegScore();
 
       return (metadata * METADATA_WEIGHT) +
             (ela * ELA_WEIGHT) +
-            (noise * NOISE_WEIGHT);
+            (noise * NOISE_WEIGHT) +
+            (jpeg * JPEG_WEIGHT);
     }
 
 }

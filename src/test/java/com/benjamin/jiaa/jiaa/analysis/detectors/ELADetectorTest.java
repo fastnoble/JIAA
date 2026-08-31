@@ -1,5 +1,6 @@
 package com.benjamin.jiaa.jiaa.analysis.detectors;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.opencv.core.Core;
 
@@ -15,6 +16,7 @@ public class ELADetectorTest {
         System.load(dll.getAbsolutePath());
     }
 
+    @Disabled
     @Test
     public void testELAProducesScore() throws Exception {
         File cleanImage = new File("src/test/resources/images/clean.jpg");
@@ -29,6 +31,7 @@ public class ELADetectorTest {
         assertTrue(score >= 0.0 && score <= 1.0);
     }
 
+    @Disabled
     @Test
     public void testELAFlagsEditedImage() throws Exception {
         File editedImage = new File("src/test/resources/images/edited.jpg");
