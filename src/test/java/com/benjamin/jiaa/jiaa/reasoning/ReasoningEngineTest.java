@@ -19,7 +19,7 @@ public class ReasoningEngineTest {
 
     @Test
     void testLowMetadataLowElaLowNoiseLowJpegLowAuth() {
-        AnalysisResult r = result(0.1, 0.1, 0.1, 0.1, 0.1);
+        AnalysisResult r = result(0.1, 0.3, 0.1, 0.1, 0.1);
         String reasoning = ReasoningEngine.generateReasoning(r);
 
         assertTrue(reasoning.contains("Metadata shows signs of editing software or modification"));
@@ -31,11 +31,11 @@ public class ReasoningEngineTest {
 
     @Test
     void testMediumMetadataMediumElaMediumNoiseMediumJpegMediumAuth() {
-        AnalysisResult r = result(0.4, 0.3, 0.5, 0.6, 0.4);
+        AnalysisResult r = result(0.4, 0.0, 0.5, 0.6, 0.4);
         String reasoning = ReasoningEngine.generateReasoning(r);
 
         assertTrue(reasoning.contains("Metadata contains nothing strongly suspicious"));
-        assertTrue(reasoning.contains("Compression patterns appear normal"));
+        assertTrue(reasoning.contains("Compression patterns show no strong signs of synthetic generation or manipulation"));
         assertTrue(reasoning.contains("Noise characteristics appear mostly natural"));
         assertTrue(reasoning.contains("JPEG compression shows moderate irregularities"));
         assertTrue(reasoning.contains("contains some suspicious characteristics"));
@@ -43,11 +43,11 @@ public class ReasoningEngineTest {
 
     @Test
     void testHighMetadataHighElaHighNoiseHighJpegHighAuth() {
-        AnalysisResult r = result(0.8, 0.8, 0.8, 0.9, 0.9);
+        AnalysisResult r = result(0.8, 0.0, 0.8, 0.9, 0.9);
         String reasoning = ReasoningEngine.generateReasoning(r);
 
         assertTrue(reasoning.contains("Metadata shows indicators of authenticity"));
-        assertTrue(reasoning.contains("Compression patterns appear highly natural"));
+        assertTrue(reasoning.contains("Compression patterns show no strong signs of synthetic generation or manipulation"));
         assertTrue(reasoning.contains("Noise texture is chaotic and natural"));
         assertTrue(reasoning.contains("JPEG compression appears normal"));
         assertTrue(reasoning.contains("appears fully authentic"));
@@ -55,11 +55,11 @@ public class ReasoningEngineTest {
 
     @Test
     void testBoundaryValues() {
-        AnalysisResult r = result(0.3, 0.2, 0.4, 0.5, 0.35);
+        AnalysisResult r = result(0.3, 0.0, 0.4, 0.5, 0.35);
         String reasoning = ReasoningEngine.generateReasoning(r);
 
         assertTrue(reasoning.contains("Metadata shows signs of editing software or modification"));
-        assertTrue(reasoning.contains("Compression patterns appear normal"));
+        assertTrue(reasoning.contains("Compression patterns show no strong signs of synthetic generation or manipulation"));
         assertTrue(reasoning.contains("Noise characteristics appear mostly natural"));
         assertTrue(reasoning.contains("JPEG compression characteristics are highly suspicious"));
         assertTrue(reasoning.contains("contains some suspicious characteristics"));

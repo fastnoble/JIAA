@@ -32,6 +32,14 @@ public class GlobalExceptionHandler {
                 .body("Unable to read image: " + ex.getMessage());
     }
 
+    // 500 - Internal Server Error (webhook callback failure)
+    @ExceptionHandler(KafkaWebhookException.class)
+    public ResponseEntity<?> handleKafkaWebhook(KafkaWebhookException ex) {
+        return ResponseEntity
+                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                 .body("Webhook callback failed: " + ex.getMessage());
+    } 
+
     // Fallback for anything else
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleGeneral(Exception ex) {

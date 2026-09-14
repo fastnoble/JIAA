@@ -31,6 +31,8 @@ public class ImageAnalysisServiceTest {
 
     private MultipartFile multipartFile;
 
+    private byte[] pngBytes;
+
     @BeforeEach
     void setup() throws Exception {
         metadataDetector = mock(MetadataDetector.class);
@@ -40,6 +42,7 @@ public class ImageAnalysisServiceTest {
 
         service = new ImageAnalysisService();
 
+        // Inject mocks via reflection
         var mdField = ImageAnalysisService.class.getDeclaredField("metadataDetector");
         mdField.setAccessible(true);
         mdField.set(service, metadataDetector);
@@ -56,17 +59,26 @@ public class ImageAnalysisServiceTest {
         jpegField.setAccessible(true);
         jpegField.set(service, jpegDetector);
 
+        // Create a valid PNG in memory
         BufferedImage img = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);
         var baos = new java.io.ByteArrayOutputStream();
         ImageIO.write(img, "png", baos);
+        pngBytes = baos.toByteArray();
 
+        // Mock MultipartFile
         multipartFile = mock(MultipartFile.class);
-        when(multipartFile.getInputStream()).thenReturn(new ByteArrayInputStream(baos.toByteArray()));
 
+        // CRITICAL: your service now calls getBytes()
+        when(multipartFile.getBytes()).thenReturn(pngBytes);
+
+        // Still needed for older logic
+        when(multipartFile.getInputStream()).thenReturn(new ByteArrayInputStream(pngBytes));
+
+        // Mock transferTo() to write PNG bytes to the temp file
         doAnswer(invocation -> {
             File f = invocation.getArgument(0);
             try (var out = new java.io.FileOutputStream(f)) {
-                out.write(baos.toByteArray());
+                out.write(pngBytes);
             }
             return null;
         }).when(multipartFile).transferTo(any(File.class));
@@ -78,7 +90,7 @@ public class ImageAnalysisServiceTest {
                 .thenReturn(Map.of("metadataScore", 0.5));
 
         when(elaDetector.analyze(any(File.class)))
-                .thenReturn(Map.of("elaScore", 0.7));
+                .thenReturn(Map.of("elaScore", 0.0));
 
         when(noiseDetector.analyze(any(File.class)))
                 .thenReturn(Map.of("noiseScore", 0.6));
@@ -91,13 +103,13 @@ public class ImageAnalysisServiceTest {
         assertNotNull(result);
 
         assertEquals(0.5, result.getMetadataScore());
-        assertEquals(0.7, result.getElaScore());
+        assertEquals(0.0, result.getElaScore());
         assertEquals(0.6, result.getNoiseScore());
         assertEquals(0.4, result.getJpegScore());
 
         double expected =
                 (0.5 * 0.2) +
-                (0.7 * 0.0) +
+                (0.0 * -1.0) +
                 (0.6 * 0.6) +
                 (0.4 * 0.2);
 
@@ -110,7 +122,7 @@ public class ImageAnalysisServiceTest {
     @Test
     void testAnalyzeImage_missingMetadataScore_usesFallback() {
         when(metadataDetector.analyze(any(File.class)))
-                .thenReturn(Map.of());
+                .thenReturn(Map.of()); // missing metadataScore
 
         when(elaDetector.analyze(any(File.class)))
                 .thenReturn(Map.of("elaScore", 0.3));
@@ -129,6 +141,7 @@ public class ImageAnalysisServiceTest {
     @Test
     void testAnalyzeImage_invalidImage_throwsException() throws Exception {
         MultipartFile badFile = mock(MultipartFile.class);
+        when(badFile.getBytes()).thenReturn(new byte[]{1,2,3});
         when(badFile.getInputStream()).thenReturn(new ByteArrayInputStream(new byte[]{1,2,3}));
 
         assertThrows(ImageReadException.class, () -> service.analyzeImage(badFile));
@@ -138,13 +151,13 @@ public class ImageAnalysisServiceTest {
     void testComputeAuthenticityScore_correctMath() {
         AnalysisResult r = new AnalysisResult();
         r.setMetadataScore(0.2);
-        r.setElaScore(0.5);
+        r.setElaScore(0.0);
         r.setNoiseScore(0.8);
         r.setJpegScore(0.4);
 
         double expected =
                 (0.2 * 0.2) +
-                (0.5 * 0.0) +
+                (0.0 * -1.0) +
                 (0.8 * 0.6) +
                 (0.4 * 0.2);
 

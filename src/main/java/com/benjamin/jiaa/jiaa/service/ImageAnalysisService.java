@@ -1,26 +1,33 @@
 package com.benjamin.jiaa.jiaa.service;
 
-import com.benjamin.jiaa.jiaa.model.AnalysisResult;
-import com.benjamin.jiaa.jiaa.reasoning.ReasoningEngine;
 import com.benjamin.jiaa.jiaa.analysis.detectors.ELADetector;
 import com.benjamin.jiaa.jiaa.analysis.detectors.JPEGCompressionDetector;
 import com.benjamin.jiaa.jiaa.analysis.detectors.MetadataDetector;
 import com.benjamin.jiaa.jiaa.analysis.detectors.NoiseDetector;
 import com.benjamin.jiaa.jiaa.exception.ImageReadException;
+import com.benjamin.jiaa.jiaa.model.AnalysisResult;
+import com.benjamin.jiaa.jiaa.reasoning.ReasoningEngine;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
+
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.FileInputStream;
+import java.nio.file.Files;
 import java.util.Map;
 
 @Service
 public class ImageAnalysisService {
 
+    private static final Logger log = LoggerFactory.getLogger(ImageAnalysisService.class);
+
     private final double METADATA_WEIGHT = 0.2;
-    private final double ELA_WEIGHT = 0.0;
+    private final double ELA_WEIGHT = -1.0;
     private final double NOISE_WEIGHT = 0.6;
     private final double JPEG_WEIGHT = 0.2;
 
@@ -29,88 +36,135 @@ public class ImageAnalysisService {
     private final NoiseDetector noiseDetector = new NoiseDetector();
     private final JPEGCompressionDetector jpegCompressionDetector = new JPEGCompressionDetector();
 
+    // ---------------------------------------------------------
+    // REST ENTRY POINT (MultipartFile)
+    // ---------------------------------------------------------
     public AnalysisResult analyzeImage(MultipartFile file) {
-        // Load image (you may use this later for ELA or noise detectors)
-        BufferedImage img;
-        try {
-            img = ImageIO.read(file.getInputStream());
-            if (img == null) {
-                throw new IllegalArgumentException("Uploaded file is not a valid image");
-            }
-        } catch (Exception e) {
-            throw new ImageReadException("Failed to read image from uploaded file", e);
-        }
-        
+        log.info("Received image via REST API: original filename={}", file.getOriginalFilename());
 
-        // Convert MultipartFile → File (metadata-extractor requires a File)
-        File tempFile;
-        try{
-            tempFile = File.createTempFile("upload", ".img");
-            file.transferTo(tempFile);
+        try {
+            return analyzeBytes(file.getBytes());
         } catch (Exception e) {
-            throw new RuntimeException("Failed to convert MultipartFile to File", e);
+            log.error("Failed to read image bytes from MultipartFile: {}", e.getMessage(), e);
+            throw new ImageReadException("Failed to read image bytes", e);
+        }
+    }
+
+    // ---------------------------------------------------------
+    // KAFKA ENTRY POINT (byte[])
+    // ---------------------------------------------------------
+    public AnalysisResult analyzeBytes(byte[] bytes) {
+        log.info("Starting image analysis from byte[] input (Kafka or REST). Byte length={}", bytes.length);
+
+        // ---- Write bytes to temp file ----
+        File tempFile;
+        try {
+            tempFile = File.createTempFile("upload", ".img");
+            Files.write(tempFile.toPath(), bytes);
+            log.debug("Temp file created at {}", tempFile.getAbsolutePath());
+        } catch (Exception e) {
+            log.error("Failed to write bytes to temp file: {}", e.getMessage(), e);
+            throw new RuntimeException("Failed to convert bytes to temp file", e);
+        }
+
+        // ---- Decode image ----
+        BufferedImage img;
+        try (var in = new FileInputStream(tempFile)) {
+            img = ImageIO.read(in);
+            if (img == null) {
+                log.error("ImageIO failed to decode image from temp file {}", tempFile.getAbsolutePath());
+                throw new ImageReadException("Failed to decode image");
+            }
+            log.info("Image decoded successfully ({}x{}).", img.getWidth(), img.getHeight());
+        } catch (Exception e) {
+            log.error("Failed to decode image from bytes: {}", e.getMessage(), e);
+            throw new ImageReadException("Failed to read image from bytes", e);
         }
 
         AnalysisResult result = new AnalysisResult();
 
         // ---- METADATA DETECTOR ----
-        var metadataResult = metadataDetector.analyze(tempFile);
-
-        // Store full metadata map
+        log.info("Running MetadataDetector...");
+        Map<String, Object> metadataResult = metadataDetector.analyze(tempFile);
         result.setMetadata(metadataResult);
 
-        // Store metadata score (pulled from the detector output)
-        if (metadataResult.containsKey("metadataScore")) {
-            result.setMetadataScore((double) metadataResult.get("metadataScore"));
-        } else {
-            result.setMetadataScore(1.0); // fallback if detector fails
-        }
+        double metadataScore = metadataResult.containsKey("metadataScore")
+                ? (double) metadataResult.get("metadataScore")
+                : 1.0;
 
-        // Call ELA detector
+        log.debug("Metadata score: {}", metadataScore);
+        result.setMetadataScore(metadataScore);
+
+        // ---- ELA DETECTOR ----
+        log.info("Running ELADetector...");
         Map<String, Object> elaResult = elaDetector.analyze(tempFile);
         result.setEla(elaResult);
 
         if (elaResult.containsKey("elaScore")) {
-            result.setElaScore((double) elaResult.get("elaScore"));
+            double elaScore = (double) elaResult.get("elaScore");
+            log.debug("ELA score: {}", elaScore);
+
+            if (elaScore > 0.2) {
+                log.warn("ELA score indicates potential editing or AI generation: {}", elaScore);
+            }
+
+            result.setElaScore(elaScore);
         }
-        // Call noise detector
+
+        // ---- NOISE DETECTOR ----
+        log.info("Running NoiseDetector...");
         Map<String, Object> noiseResult = noiseDetector.analyze(tempFile);
         result.setNoise(noiseResult);
 
         if (noiseResult.containsKey("noiseScore")) {
-            result.setNoiseScore((double) noiseResult.get("noiseScore"));
+            double noiseScore = (double) noiseResult.get("noiseScore");
+            log.debug("Noise score: {}", noiseScore);
+
+            if (noiseScore < 0.2) {
+                log.warn("Noise score is very low — image may be AI-generated or heavily smoothed.");
+            }
+
+            result.setNoiseScore(noiseScore);
         }
 
-        // Call JPEG compression detector
+        // ---- JPEG DETECTOR ----
+        log.info("Running JPEGCompressionDetector...");
         Map<String, Object> jpegResult = jpegCompressionDetector.analyze(tempFile);
         result.setJpegResults(jpegResult);
 
-        double jpegScore = 0.23; // default fallback
-        if (jpegResult.containsKey("jpegScore")) {
-            jpegScore = (double) jpegResult.get("jpegScore");
-            result.setJpegScore(jpegScore);
-        }
+        double jpegScore = jpegResult.containsKey("jpegScore")
+                ? (double) jpegResult.get("jpegScore")
+                : JPEGCompressionDetector.DEFAULT_CREDIBILITY_SCORE;
 
-       // Compute authenticityScore once all detectors exist
-       double finalScore = computeAuthenticityScore(result);
-       result.setAuthenticityScore(finalScore);
+        log.debug("JPEG score: {}", jpegScore);
+        result.setJpegScore(jpegScore);
 
-       //Create English, easily understandable reasoning based on the scores and detector outputs
-       String reasoning = ReasoningEngine.generateReasoning(result);
-       result.setReasoning(reasoning);
-       return result;
+        // ---- FINAL SCORE ----
+        double finalScore = computeAuthenticityScore(result);
+        log.info("Final authenticity score computed: {}", finalScore);
+        result.setAuthenticityScore(finalScore);
+
+        // ---- REASONING ----
+        log.info("Generating reasoning summary...");
+        String reasoning = ReasoningEngine.generateReasoning(result);
+        result.setReasoning(reasoning);
+        log.debug("Reasoning generated: {}", reasoning);
+
+        log.info("Image analysis completed successfully.");
+        return result;
     }
 
     private double computeAuthenticityScore(AnalysisResult result) {
-       double metadata = result.getMetadataScore();
-       double ela = result.getElaScore();
-       double noise = result.getNoiseScore();
-       double jpeg = result.getJpegScore();
+        double score =
+                (result.getMetadataScore() * METADATA_WEIGHT) +
+                (result.getElaScore() * ELA_WEIGHT) +
+                (result.getNoiseScore() * NOISE_WEIGHT) +
+                (result.getJpegScore() * JPEG_WEIGHT);
 
-      return (metadata * METADATA_WEIGHT) +
-            (ela * ELA_WEIGHT) +
-            (noise * NOISE_WEIGHT) +
-            (jpeg * JPEG_WEIGHT);
+        log.debug("Weighted score breakdown: metadata={} ela={} noise={} jpeg={}",
+                result.getMetadataScore(), result.getElaScore(),
+                result.getNoiseScore(), result.getJpegScore());
+
+        return score;
     }
-
 }

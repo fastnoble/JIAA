@@ -94,4 +94,19 @@ public class AnalysisResult {
         this.jpegResults = jpegResults;
     }
 
+    public String toString() {
+        return "AnalysisResult{" +
+                "authenticityScore=" + authenticityScore +
+                ", metadataScore=" + metadataScore +
+                ", elaScore=" + elaScore +
+                ", noiseScore=" + noiseScore +
+                ", jpegScore=" + jpegScore +
+                ", reasoning='" + reasoning + '\'' +
+                ", metadata=" + metadata +
+                ", elaResult=" + elaResult +
+                ", noiseResult=" + noiseResult +
+                ", jpegResults=" + jpegResults +
+                '}';
+    }
+    
 }

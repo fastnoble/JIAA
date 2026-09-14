@@ -27,12 +27,10 @@ public class ReasoningEngine {
         // -----------------------------
         // ELA Reasoning
         // -----------------------------
-        if (ela < 0.2) {
+        if (ela >= 0.3) {
             sb.append("Compression analysis shows unusually uniform error levels, which can indicate synthetic generation or heavy editing. ");
-        } else if (ela < 0.5) {
-            sb.append("Compression patterns appear normal for typical camera or phone images. ");
         } else {
-            sb.append("Compression patterns appear highly natural and consistent with authentic photographs. ");
+            sb.append("Compression patterns show no strong signs of synthetic generation or manipulation.");
         }
 
         // -----------------------------
