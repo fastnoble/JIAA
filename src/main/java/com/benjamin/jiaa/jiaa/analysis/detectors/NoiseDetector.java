@@ -13,16 +13,29 @@ import java.util.Map;
 public class NoiseDetector {
 
     private static final Logger log = LoggerFactory.getLogger(NoiseDetector.class);
+    private static boolean opencvAvailable = false;
 
     static {
-        log.info("Loading OpenCV native library for NoiseDetector...");
-        nu.pattern.OpenCV.loadLocally();
-        log.info("OpenCV loaded successfully.");
+        try {
+            log.info("Loading OpenCV native library for NoiseDetector...");
+            nu.pattern.OpenCV.loadLocally();
+            opencvAvailable = true;
+            log.info("OpenCV loaded successfully.");
+        } catch (Exception | UnsatisfiedLinkError e) {
+            opencvAvailable = false;
+            log.warn("OpenCV native library is not available for NoiseDetector. Noise analysis will be skipped and the score will be forced to 0.0.", e);
+        }
     }
 
     public Map<String, Object> analyze(File file) {
         log.info("Starting noise analysis for file: {}", file.getAbsolutePath());
         Map<String, Object> result = new HashMap<>();
+
+        if (!opencvAvailable) {
+            result.put("noiseScore", 0.0);
+            result.put("noiseError", "OpenCV native library not available; NoiseDetector skipped and score set to 0.0.");
+            return result;
+        }
 
         try {
             // ---- Load image ----

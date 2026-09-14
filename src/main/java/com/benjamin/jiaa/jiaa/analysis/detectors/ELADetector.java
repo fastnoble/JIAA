@@ -13,16 +13,29 @@ import java.util.Map;
 public class ELADetector {
 
     private static final Logger log = LoggerFactory.getLogger(ELADetector.class);
+    private static boolean opencvAvailable = false;
 
     static {
-        log.info("Loading OpenCV native library for ELADetector...");
-        nu.pattern.OpenCV.loadLocally();
-        log.info("OpenCV loaded successfully.");
+        try {
+            log.info("Loading OpenCV native library for ELADetector...");
+            nu.pattern.OpenCV.loadLocally();
+            opencvAvailable = true;
+            log.info("OpenCV loaded successfully.");
+        } catch (Exception | UnsatisfiedLinkError e) {
+            opencvAvailable = false;
+            log.warn("OpenCV native library is not available for ELADetector. ELA will be skipped and the score will be forced to 0.0.", e);
+        }
     }
 
     public Map<String, Object> analyze(File file) {
         log.info("Starting ELA analysis for file: {}", file.getAbsolutePath());
         Map<String, Object> result = new HashMap<>();
+
+        if (!opencvAvailable) {
+            result.put("elaScore", 0.0);
+            result.put("elaError", "OpenCV native library not available; ELA skipped and score set to 0.0.");
+            return result;
+        }
 
         try {
             // ---- Load original image ----
