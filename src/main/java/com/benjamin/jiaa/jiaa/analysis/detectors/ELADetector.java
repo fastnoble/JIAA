@@ -32,8 +32,8 @@ public class ELADetector {
         Map<String, Object> result = new HashMap<>();
 
         if (!opencvAvailable) {
-            result.put("elaScore", 0.0);
-            result.put("elaError", "OpenCV native library not available; ELA skipped and score set to 0.0.");
+            result.put("elaPenalty", 0.0);
+            result.put("elaError", "OpenCV native library not available; ELA skipped and penalty set to 0.0.");
             return result;
         }
 
@@ -44,7 +44,7 @@ public class ELADetector {
 
             if (original.empty()) {
                 log.error("Failed to load image: {}", file.getAbsolutePath());
-                result.put("elaScore", 1.0);
+                result.put("elaPenalty", 1.0);
                 result.put("elaError", "Could not load image");
                 return result;
             }
@@ -80,25 +80,26 @@ public class ELADetector {
             double meanDiff = meanScalar.val[0];
             log.info("ELA mean difference computed: {}", meanDiff);
 
-            // ---- Normalize into 0–1 score ----
-            double score = Math.min(meanDiff / 40.0, 1.0);
-            double elaScore = 0.0;
+            double elaPenalty = 0.0;
 
-            if (score >= 0.4) {
-                elaScore = 0.3;
-                log.warn("ELA score indicates potential editing or AI generation. score={}, meanDiff={}", score, meanDiff);
+            if (meanDiff >= 15.0) {
+                elaPenalty = 0.6;
+                log.warn("ELA penalty indicates potential editing or AI generation. elaPenalty={}, meanDiff={}", elaPenalty, meanDiff);
+            } else if (meanDiff >= 10.0) {
+                elaPenalty = 0.4;
+                log.debug("ELA penalty indicates possible editing. elaPenalty={}, meanDiff={}", elaPenalty, meanDiff);
             } else {
-                log.debug("ELA score below threshold. score={}, meanDiff={}", score, meanDiff);
+                log.debug("ELA penalty below threshold. elaPenalty={}, meanDiff={}", elaPenalty, meanDiff);
             }
 
-            result.put("elaScore", elaScore);
+            result.put("elaPenalty", elaPenalty);
             result.put("elaMeanDiff", meanDiff);
 
             log.info("ELA analysis completed for file: {}", file.getName());
 
         } catch (Exception e) {
             log.error("ELA analysis failed for file {}: {}", file.getAbsolutePath(), e.getMessage(), e);
-            result.put("elaScore", 0.0);
+            result.put("elaPenalty", 0.0);
             result.put("elaError", e.getMessage());
         }
 

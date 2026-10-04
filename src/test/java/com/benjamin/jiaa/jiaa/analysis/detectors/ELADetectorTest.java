@@ -24,14 +24,13 @@ public class ELADetectorTest {
         Map<String, Object> result = detector.analyze(cleanImage);
 
         assertNotNull(result);
-        assertTrue(result.containsKey("elaScore"));
+        assertTrue(result.containsKey("elaPenalty"));
         assertTrue(result.containsKey("elaMeanDiff"));
 
-        // ELADetector currently emits only two outcomes for the ELA score:
-        // 0.0 when the mean difference stays below the threshold,
-        // or 0.3 when the computed ELA signal crosses the editing/suspicion threshold.
-        double score = (double) result.get("elaScore");
-        assertTrue(score == 0.0 || score == 0.3);
+        // The detector normalizes the computed mean difference into three levels:
+        // 0.0 for low suspicion, 0.4 for possible editing, and 0.6 for likely editing/AI generation.
+        double score = (double) result.get("elaPenalty");
+        assertTrue(score == 0.0 || score == 0.4 || score == 0.6);
     }
 
     @Disabled("Disabled because the OpenCV native library is excluded from the repository to keep the GitHub footprint small; downloading the repo without that library causes the test environment to fail before the logic executes.")
@@ -43,14 +42,13 @@ public class ELADetectorTest {
         Map<String, Object> result = detector.analyze(editedImage);
 
         assertNotNull(result);
-        assertTrue(result.containsKey("elaScore"));
+        assertTrue(result.containsKey("elaPenalty"));
         assertTrue(result.containsKey("elaMeanDiff"));
 
-        // The detector's implementation only normalizes the discrepancy signal into
-        // 0.0 or 0.3. The legacy expectation that an edited file must score > 0.2
-        // is no longer consistent with the implementation branch in ELADetector.
-        double score = (double) result.get("elaScore");
-        assertTrue(score == 0.0 || score == 0.3);
+        // The edited-image path should land in the suspicious range, which now maps to
+        // 0.4 or 0.6 depending on the absolute difference signal observed.
+        double score = (double) result.get("elaPenalty");
+        assertTrue(score == 0.4 || score == 0.6);
     }
 
     @Test
@@ -64,7 +62,7 @@ public class ELADetectorTest {
         Map<String, Object> result = detector.analyze(new File("src/test/resources/images/clean.jpg"));
 
         assertNotNull(result);
-        assertEquals(0.0, (double) result.get("elaScore"));
+        assertEquals(0.0, (double) result.get("elaPenalty"));
         assertTrue(result.get("elaError") instanceof String);
         assertTrue(((String) result.get("elaError")).contains("OpenCV native library not available"));
     }

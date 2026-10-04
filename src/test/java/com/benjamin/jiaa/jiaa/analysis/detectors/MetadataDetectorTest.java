@@ -9,6 +9,14 @@ import static org.junit.jupiter.api.Assertions.*;
 public class MetadataDetectorTest {
 
     @Test
+    public void testMetadataDetectorRecognizesKnownSuspiciousEditorAndAiKeywords() {
+        assertTrue(MetadataDetector.containsSuspiciousMetadataKeyword("Software", "Windows Photo Editor 10.0.10011.16384"));
+        assertTrue(MetadataDetector.containsSuspiciousMetadataKeyword("Photoshop:History", ""));
+        assertTrue(MetadataDetector.containsSuspiciousMetadataKeyword("Creator Tool", "Midjourney"));
+        assertTrue(MetadataDetector.containsSuspiciousMetadataKeyword("Software", "Adobe Photoshop"));
+    }
+
+    @Test
     public void testMetadataDetectorReturnsValidScoreRange() throws Exception {
         File cleanImage = new File("src/test/resources/images/clean.jpg");
 

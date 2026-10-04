@@ -69,7 +69,7 @@ public class ImageAnalysisService {
 
         // ---- Decode image ----
         BufferedImage img;
-        try (var in = new FileInputStream(tempFile)) {
+        try (FileInputStream in = new FileInputStream(tempFile)) {
             img = ImageIO.read(in);
             if (img == null) {
                 log.error("ImageIO failed to decode image from temp file {}", tempFile.getAbsolutePath());
@@ -100,15 +100,15 @@ public class ImageAnalysisService {
         Map<String, Object> elaResult = elaDetector.analyze(tempFile);
         result.setEla(elaResult);
 
-        if (elaResult.containsKey("elaScore")) {
-            double elaScore = (double) elaResult.get("elaScore");
-            log.debug("ELA score: {}", elaScore);
+        if (elaResult.containsKey("elaPenalty")) {
+            double elaPenalty = (double) elaResult.get("elaPenalty");
+            log.debug("ELA penalty: {}", elaPenalty);
 
-            if (elaScore > 0.2) {
-                log.warn("ELA score indicates potential editing or AI generation: {}", elaScore);
+            if (elaPenalty > 0.2) {
+                log.warn("ELA penalty indicates potential editing or AI generation: {}", elaPenalty);
             }
 
-            result.setElaScore(elaScore);
+            result.setElaPenalty(elaPenalty);
         }
 
         // ---- NOISE DETECTOR ----
@@ -157,14 +157,17 @@ public class ImageAnalysisService {
     private double computeAuthenticityScore(AnalysisResult result) {
         double score =
                 (result.getMetadataScore() * METADATA_WEIGHT) +
-                (result.getElaScore() * ELA_WEIGHT) +
+                (result.getElaPenalty() * ELA_WEIGHT) +
                 (result.getNoiseScore() * NOISE_WEIGHT) +
                 (result.getJpegScore() * JPEG_WEIGHT);
 
-        log.debug("Weighted score breakdown: metadata={} ela={} noise={} jpeg={}",
-                result.getMetadataScore(), result.getElaScore(),
-                result.getNoiseScore(), result.getJpegScore());
+        score = Math.max(0.0, score);
+
+        log.debug("Weighted score breakdown: metadata={} elaPenalty={} noise={} jpeg={} => final={}",
+                result.getMetadataScore(), result.getElaPenalty(),
+                result.getNoiseScore(), result.getJpegScore(), score);
 
         return score;
     }
+
 }

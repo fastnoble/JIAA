@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 public class MetadataDetector {
@@ -17,6 +18,45 @@ public class MetadataDetector {
 
     public static final double DEFAULT_METADATA_SCORE = 0.5;
     public static final double EDITING_INDICATOR_PENALTY = 0.6;
+
+    public static boolean containsSuspiciousMetadataKeyword(String tagName, String tagValue) {
+        if (tagName == null && tagValue == null) {
+            return false;
+        }
+
+        String name = (tagName == null ? "" : tagName).toLowerCase(Locale.ROOT);
+        String value = (tagValue == null ? "" : tagValue).toLowerCase(Locale.ROOT);
+        String combined = name + " " + value;
+
+        // editor and image processing software names
+        String[] suspiciousKeywords = {
+                "windows photo editor", "adobe photoshop", "photo editor", "photoshop",
+                "lightroom", "gimp", "pixelmator", "canva", "krita",
+                "imagemagick", "paint.net", "affinity photo", "snapseed",
+                "firefly", "midjourney", "stable diffusion", "dalle", "generative fill",
+                "ai image", "ai generated", "generative ai"
+        };
+
+        // xmp or photoshop lineage fields that are strong signals of manipulation
+        String[] suspiciousXmpNames = {
+                "creator tool", "creator", "photoshop:history", "photoshop:documentancestors",
+                "documentancestors", "edit history", "history", "xmp:history"
+        };
+
+        for (String keyword : suspiciousKeywords) {
+            if (combined.contains(keyword)) {
+                return true;
+            }
+        }
+
+        for (String keyword : suspiciousXmpNames) {
+            if (name.contains(keyword) || value.contains(keyword)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public Map<String, Object> analyze(File imageFile) {
         log.info("Starting metadata analysis for file: {}", imageFile.getAbsolutePath());
@@ -36,40 +76,35 @@ public class MetadataDetector {
                 log.debug("Processing directory: {}", directory.getName());
 
                 for (Tag tag : directory.getTags()) {
-                    String tagName = tag.getTagName().toLowerCase();
+                    String tagName = tag.getTagName();
+                    String tagNameLower = tagName.toLowerCase(Locale.ROOT);
                     String tagValue = tag.getDescription() != null
-                            ? tag.getDescription().toLowerCase()
+                            ? tag.getDescription().toLowerCase(Locale.ROOT)
                             : "";
 
                     tags.put(tag.getTagName(), tag.getDescription());
                     log.trace("Tag found: {} = {}", tag.getTagName(), tag.getDescription());
 
                     // Detect EXIF presence
-                    if (directory.getName().toLowerCase().contains("exif")) {
+                    if (directory.getName().toLowerCase(Locale.ROOT).contains("exif")) {
                         hasExif = true;
                     }
 
                     // Detect camera info
-                    if (tagName.contains("model") || tagName.contains("make")) {
+                    if (tagNameLower.contains("model") || tagNameLower.contains("make")) {
                         hasCameraInfo = true;
-                        log.debug("Camera info detected: {} = {}", tagName, tagValue);
+                        log.debug("Camera info detected: {} = {}", tagNameLower, tagValue);
                     }
 
-                    // Editing software detection
-                    if (tagName.contains("software")) {
-                        if (tagValue.contains("photoshop") ||
-                            tagValue.contains("gimp") ||
-                            tagValue.contains("lightroom") ||
-                            tagValue.contains("pixelmator") ||
-                            tagValue.contains("canva")) {
-
-                            editIndicators++;
-                            log.warn("Editing software detected: {}", tagValue);
-                        }
+                    // Strong suspicious metadata keyword detection, across software, creator,
+                    // and photoshop/xmp lineage markers such as history/document ancestors
+                    if (containsSuspiciousMetadataKeyword(tagName, tag.getDescription())) {
+                        editIndicators++;
+                        log.warn("Suspicious metadata keyword detected: {} = {}", tagName, tag.getDescription());
                     }
 
                     // Modification indicators
-                    if (tagName.contains("modify") || tagName.contains("edited")) {
+                    if (tagNameLower.contains("modify") || tagNameLower.contains("edited") || tagNameLower.contains("history") || tagNameLower.contains("ancestor")) {
                         editIndicators++;
                         log.warn("Modification indicator detected: {}", tagName);
                     }

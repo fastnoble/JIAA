@@ -5,7 +5,7 @@ import java.util.Map;
 public class AnalysisResult {
     private double authenticityScore;
     private double metadataScore;
-    private double elaScore;
+    private double elaPenalty;
     private double noiseScore;
     private double jpegScore;
     private String reasoning;
@@ -30,12 +30,12 @@ public class AnalysisResult {
         this.metadataScore = metadataScore;
     }
 
-    public double getElaScore() {
-        return elaScore;
+    public double getElaPenalty() {
+        return elaPenalty;
     }
 
-    public void setElaScore(double elaScore) {
-        this.elaScore = elaScore;
+    public void setElaPenalty(double elaPenalty) {
+        this.elaPenalty = elaPenalty;
     }
 
     public double getNoiseScore() {
@@ -98,7 +98,7 @@ public class AnalysisResult {
         return "AnalysisResult{" +
                 "authenticityScore=" + authenticityScore +
                 ", metadataScore=" + metadataScore +
-                ", elaScore=" + elaScore +
+                ", elaPenalty=" + elaPenalty +
                 ", noiseScore=" + noiseScore +
                 ", jpegScore=" + jpegScore +
                 ", reasoning='" + reasoning + '\'' +

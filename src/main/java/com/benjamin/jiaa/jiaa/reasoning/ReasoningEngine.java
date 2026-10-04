@@ -8,7 +8,7 @@ public class ReasoningEngine {
         StringBuilder sb = new StringBuilder();
 
         double metadata = result.getMetadataScore();
-        double ela = result.getElaScore();
+        double ela = result.getElaPenalty();
         double noise = result.getNoiseScore();
         double jpeg = result.getJpegScore();
         double auth = result.getAuthenticityScore();

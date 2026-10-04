@@ -33,7 +33,7 @@ public class JPEGCompressionDetectorTest {
 
         String flags = (String) result.get("jpegFlags");
         assertNotNull(flags);
-        assertFalse(flags.isBlank(), "jpegFlags should not be empty");
+        assertFalse(flags.trim().isEmpty(), "jpegFlags should not be empty");
     }
 
     @Test
@@ -42,7 +42,7 @@ public class JPEGCompressionDetectorTest {
         File fakeFile = File.createTempFile("jpeg-detector-not-image", ".txt");
         fakeFile.deleteOnExit();
 
-        try (var out = new java.io.FileOutputStream(fakeFile)) {
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(fakeFile)) {
             out.write("not an image".getBytes());
         }
 

@@ -10,7 +10,7 @@ public class ReasoningEngineTest {
     private AnalysisResult result(double metadata, double ela, double noise, double jpeg, double auth) {
         AnalysisResult r = new AnalysisResult();
         r.setMetadataScore(metadata);
-        r.setElaScore(ela);
+        r.setElaPenalty(ela);
         r.setNoiseScore(noise);
         r.setJpegScore(jpeg);
         r.setAuthenticityScore(auth);

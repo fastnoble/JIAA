@@ -43,25 +43,25 @@ public class ImageAnalysisServiceTest {
         service = new ImageAnalysisService();
 
         // Inject mocks via reflection
-        var mdField = ImageAnalysisService.class.getDeclaredField("metadataDetector");
+        java.lang.reflect.Field mdField = ImageAnalysisService.class.getDeclaredField("metadataDetector");
         mdField.setAccessible(true);
         mdField.set(service, metadataDetector);
 
-        var elaField = ImageAnalysisService.class.getDeclaredField("elaDetector");
+        java.lang.reflect.Field elaField = ImageAnalysisService.class.getDeclaredField("elaDetector");
         elaField.setAccessible(true);
         elaField.set(service, elaDetector);
 
-        var noiseField = ImageAnalysisService.class.getDeclaredField("noiseDetector");
+        java.lang.reflect.Field noiseField = ImageAnalysisService.class.getDeclaredField("noiseDetector");
         noiseField.setAccessible(true);
         noiseField.set(service, noiseDetector);
 
-        var jpegField = ImageAnalysisService.class.getDeclaredField("jpegCompressionDetector");
+        java.lang.reflect.Field jpegField = ImageAnalysisService.class.getDeclaredField("jpegCompressionDetector");
         jpegField.setAccessible(true);
         jpegField.set(service, jpegDetector);
 
         // Create a valid PNG in memory
         BufferedImage img = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);
-        var baos = new java.io.ByteArrayOutputStream();
+        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
         ImageIO.write(img, "png", baos);
         pngBytes = baos.toByteArray();
 
@@ -77,7 +77,7 @@ public class ImageAnalysisServiceTest {
         // Mock transferTo() to write PNG bytes to the temp file
         doAnswer(invocation -> {
             File f = invocation.getArgument(0);
-            try (var out = new java.io.FileOutputStream(f)) {
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
                 out.write(pngBytes);
             }
             return null;
@@ -86,24 +86,28 @@ public class ImageAnalysisServiceTest {
 
     @Test
     void testAnalyzeImage_success() {
-        when(metadataDetector.analyze(any(File.class)))
-                .thenReturn(Map.of("metadataScore", 0.5));
+        Map<String, Object> metadataMap = new java.util.HashMap<String, Object>();
+        metadataMap.put("metadataScore", 0.5);
+        when(metadataDetector.analyze(any(File.class))).thenReturn(metadataMap);
 
-        when(elaDetector.analyze(any(File.class)))
-                .thenReturn(Map.of("elaScore", 0.0));
+        Map<String, Object> elaMap = new java.util.HashMap<String, Object>();
+        elaMap.put("elaPenalty", 0.0);
+        when(elaDetector.analyze(any(File.class))).thenReturn(elaMap);
 
-        when(noiseDetector.analyze(any(File.class)))
-                .thenReturn(Map.of("noiseScore", 0.6));
+        Map<String, Object> noiseMap = new java.util.HashMap<String, Object>();
+        noiseMap.put("noiseScore", 0.6);
+        when(noiseDetector.analyze(any(File.class))).thenReturn(noiseMap);
 
-        when(jpegDetector.analyze(any(File.class)))
-                .thenReturn(Map.of("jpegScore", 0.4));
+        Map<String, Object> jpegMap = new java.util.HashMap<String, Object>();
+        jpegMap.put("jpegScore", 0.4);
+        when(jpegDetector.analyze(any(File.class))).thenReturn(jpegMap);
 
         AnalysisResult result = service.analyzeImage(multipartFile);
 
         assertNotNull(result);
 
         assertEquals(0.5, result.getMetadataScore());
-        assertEquals(0.0, result.getElaScore());
+        assertEquals(0.0, result.getElaPenalty());
         assertEquals(0.6, result.getNoiseScore());
         assertEquals(0.4, result.getJpegScore());
 
@@ -116,22 +120,24 @@ public class ImageAnalysisServiceTest {
         assertEquals(expected, result.getAuthenticityScore(), 0.0001);
 
         assertNotNull(result.getReasoning());
-        assertFalse(result.getReasoning().isBlank());
+        assertFalse(result.getReasoning().trim().isEmpty());
     }
 
     @Test
     void testAnalyzeImage_missingMetadataScore_usesFallback() {
-        when(metadataDetector.analyze(any(File.class)))
-                .thenReturn(Map.of()); // missing metadataScore
+        when(metadataDetector.analyze(any(File.class))).thenReturn(new java.util.HashMap<String, Object>());
 
-        when(elaDetector.analyze(any(File.class)))
-                .thenReturn(Map.of("elaScore", 0.3));
+        Map<String, Object> elaMap = new java.util.HashMap<String, Object>();
+        elaMap.put("elaPenalty", 0.3);
+        when(elaDetector.analyze(any(File.class))).thenReturn(elaMap);
 
-        when(noiseDetector.analyze(any(File.class)))
-                .thenReturn(Map.of("noiseScore", 0.4));
+        Map<String, Object> noiseMap = new java.util.HashMap<String, Object>();
+        noiseMap.put("noiseScore", 0.4);
+        when(noiseDetector.analyze(any(File.class))).thenReturn(noiseMap);
 
-        when(jpegDetector.analyze(any(File.class)))
-                .thenReturn(Map.of("jpegScore", 0.5));
+        Map<String, Object> jpegMap = new java.util.HashMap<String, Object>();
+        jpegMap.put("jpegScore", 0.5);
+        when(jpegDetector.analyze(any(File.class))).thenReturn(jpegMap);
 
         AnalysisResult result = service.analyzeImage(multipartFile);
 
@@ -151,7 +157,7 @@ public class ImageAnalysisServiceTest {
     void testComputeAuthenticityScore_correctMath() {
         AnalysisResult r = new AnalysisResult();
         r.setMetadataScore(0.2);
-        r.setElaScore(0.0);
+        r.setElaPenalty(0.0);
         r.setNoiseScore(0.8);
         r.setJpegScore(0.4);
 
@@ -167,7 +173,7 @@ public class ImageAnalysisServiceTest {
 
     private double invokeComputeScore(ImageAnalysisService svc, AnalysisResult r) {
         try {
-            var m = ImageAnalysisService.class.getDeclaredMethod(
+            java.lang.reflect.Method m = ImageAnalysisService.class.getDeclaredMethod(
                     "computeAuthenticityScore",
                     AnalysisResult.class
             );
