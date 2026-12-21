@@ -117,4 +117,30 @@ class KafkaImageConsumerTest {
         verify(callbackDispatcher, times(3))
                 .sendCallback(eq(req.getCallbackUrl()), any());
     }
+
+    @Test
+    void testListenDelegatesToConsume() {
+        KafkaImageRequest req = buildRequest();
+        AnalysisResult analysis = buildAnalysis();
+        when(imageAnalysisService.analyzeBytes(req.getImageBytes())).thenReturn(analysis);
+
+        consumer.listen(req);
+
+        verify(callbackDispatcher).sendCallback(eq(req.getCallbackUrl()), any());
+    }
+
+    @Test
+    void testConsumePropagatesAnalysisFailure() {
+        KafkaImageRequest req = buildRequest();
+        when(imageAnalysisService.analyzeBytes(req.getImageBytes()))
+                .thenThrow(new IllegalStateException("analysis failed"));
+
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> consumer.consume(req)
+        );
+
+        assertEquals("analysis failed", exception.getMessage());
+        verifyNoInteractions(callbackDispatcher);
+    }
 }

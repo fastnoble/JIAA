@@ -43,6 +43,11 @@ class GlobalExceptionHandlerTest {
         public void general() {
             throw new RuntimeException("Unexpected");
         }
+
+        @GetMapping("/webhook")
+        public void webhook() {
+            throw new KafkaWebhookException("Callback unavailable");
+        }
     }
 
     @Test
@@ -71,5 +76,12 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(get("/general"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(content().string("Error analyzing image: Unexpected"));
+    }
+
+    @Test
+    void testKafkaWebhookException() throws Exception {
+        mockMvc.perform(get("/webhook"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().string("Webhook callback failed: Callback unavailable"));
     }
 }

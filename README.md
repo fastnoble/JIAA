@@ -102,10 +102,11 @@ The response contains the detector outputs and an authenticity reasoning summary
 ## Testing
 
 ```bash
-mvn test
+./mvnw verify
 ```
 
 The test suite covers detector behavior, reasoning generation, service behavior, and error handling.
+The verify build generates a JaCoCo coverage report at `target/site/jacoco/index.html`.
 
 ## Notes
 

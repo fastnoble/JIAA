@@ -15,6 +15,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.IOException;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -151,6 +152,19 @@ public class ImageAnalysisServiceTest {
         when(badFile.getInputStream()).thenReturn(new ByteArrayInputStream(new byte[]{1,2,3}));
 
         assertThrows(ImageReadException.class, () -> service.analyzeImage(badFile));
+    }
+
+    @Test
+    void testAnalyzeImage_multipartReadFailure_throwsImageReadException() throws Exception {
+        MultipartFile unreadable = mock(MultipartFile.class);
+        when(unreadable.getBytes()).thenThrow(new IOException("read failed"));
+
+        ImageReadException exception = assertThrows(
+                ImageReadException.class,
+                () -> service.analyzeImage(unreadable)
+        );
+
+        assertTrue(exception.getMessage().contains("Failed to read image bytes"));
     }
 
     @Test

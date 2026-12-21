@@ -1,7 +1,10 @@
 package com.benjamin.jiaa.jiaa.analysis.detectors;
 
 import org.junit.jupiter.api.Test;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,6 +17,40 @@ public class MetadataDetectorTest {
         assertTrue(MetadataDetector.containsSuspiciousMetadataKeyword("Photoshop:History", ""));
         assertTrue(MetadataDetector.containsSuspiciousMetadataKeyword("Creator Tool", "Midjourney"));
         assertTrue(MetadataDetector.containsSuspiciousMetadataKeyword("Software", "Adobe Photoshop"));
+    }
+
+    @Test
+    void recognizesEverySuspiciousKeywordAndHandlesNulls() {
+        List<String> keywords = List.of(
+                "windows photo editor", "adobe photoshop", "photo editor", "photoshop",
+                "lightroom", "gimp", "pixelmator", "canva", "krita", "imagemagick",
+                "paint.net", "affinity photo", "snapseed", "firefly", "midjourney",
+                "stable diffusion", "dalle", "generative fill", "ai image",
+                "ai generated", "generative ai");
+
+        for (String keyword : keywords) {
+            assertTrue(MetadataDetector.containsSuspiciousMetadataKeyword("Software", keyword));
+        }
+
+        assertTrue(MetadataDetector.containsSuspiciousMetadataKeyword("Creator Tool", null));
+        assertTrue(MetadataDetector.containsSuspiciousMetadataKeyword(null, "History"));
+        assertFalse(MetadataDetector.containsSuspiciousMetadataKeyword(null, null));
+        assertFalse(MetadataDetector.containsSuspiciousMetadataKeyword("Software", "Camera"));
+    }
+
+    @Test
+    void analyzesAValidGeneratedPng() throws Exception {
+        File png = File.createTempFile("metadata-detector-test", ".png");
+        png.deleteOnExit();
+        BufferedImage image = new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB);
+        ImageIO.write(image, "png", png);
+
+        Map<String, Object> result = new MetadataDetector().analyze(png);
+
+        assertTrue(result.containsKey("metadataScore"));
+        assertTrue(result.containsKey("metadataTags"));
+        assertTrue(result.containsKey("hasExif"));
+        assertTrue(result.containsKey("hasCameraInfo"));
     }
 
     @Test

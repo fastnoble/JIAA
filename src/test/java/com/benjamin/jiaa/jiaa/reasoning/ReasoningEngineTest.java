@@ -7,6 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class ReasoningEngineTest {
 
+    @Test
+    void canBeInstantiated() {
+        assertTrue(new ReasoningEngine() instanceof ReasoningEngine);
+    }
+
     private AnalysisResult result(double metadata, double ela, double noise, double jpeg, double auth) {
         AnalysisResult r = new AnalysisResult();
         r.setMetadataScore(metadata);
@@ -63,6 +68,14 @@ public class ReasoningEngineTest {
         assertTrue(reasoning.contains("Noise characteristics appear mostly natural"));
         assertTrue(reasoning.contains("JPEG compression characteristics are highly suspicious"));
         assertTrue(reasoning.contains("contains some suspicious characteristics"));
+    }
+
+    @Test
+    void testMiddleAuthenticityRange() {
+        AnalysisResult r = result(0.8, 0.0, 0.8, 0.9, 0.6);
+        String reasoning = ReasoningEngine.generateReasoning(r);
+
+        assertTrue(reasoning.contains("appears authentic with minor characteristics"));
     }
 }
 
