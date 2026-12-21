@@ -55,6 +55,7 @@ The asynchronous flow sends an image request into Kafka, processes it in the con
 
 - Java 21+
 - Maven 3+
+- Node.js 18+ and npm (for the React frontend)
 - Spring Boot 4.1.0
 - OpenCV and metadata extraction libraries included through project dependencies
 
@@ -69,6 +70,24 @@ mvn clean spring-boot:run
 The service will start locally at:
 
 http://localhost:8080
+
+### React frontend
+
+In a second terminal, start the React development server:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the URL printed by Vite (typically http://localhost:5173). The frontend proxies
+`/api` requests to the Spring Boot service at `http://localhost:8080`. It supports
+image preview and drag-and-drop upload, then displays the combined score, detector
+signals, and full response data. The API accepts uploads up to 20 MB.
+
+To create a production frontend bundle, run `npm run build` in `frontend`; the
+generated static files are written to `frontend/dist`.
 
 ## Example usage
 
