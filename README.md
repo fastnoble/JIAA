@@ -4,7 +4,6 @@ JIAA is a Spring Boot image authenticity analysis service that evaluates uploade
 
 The project is currently a backend service focused on local analysis workflows, Kafka-powered asynchronous processing, and webhook callback delivery. It is designed for experimentation and extension rather than as a deployed production-facing product.
 
-
 ## What the project analyzes
 
 The service accepts an uploaded image and runs a detector pipeline that inspects:
