@@ -4,6 +4,7 @@ JIAA is a Spring Boot image authenticity analysis service that evaluates uploade
 
 The project is currently a backend service focused on local analysis workflows, Kafka-powered asynchronous processing, and webhook callback delivery. It is designed for experimentation and extension rather than as a deployed production-facing product.
 
+
 ## What the project analyzes
 
 The service accepts an uploaded image and runs a detector pipeline that inspects:
@@ -107,6 +108,10 @@ The response contains the detector outputs and an authenticity reasoning summary
 
 The test suite covers detector behavior, reasoning generation, service behavior, and error handling.
 The verify build generates a JaCoCo coverage report at `target/site/jacoco/index.html`.
+
+## Development approach
+
+JIAA is a personal Java project developed to explore image analysis, REST API design, and asynchronous processing with Kafka. GitHub Copilot was used to assist with routine development tasks and Git operations. Architecture, implementation decisions, testing, and validation were performed by me.
 
 ## Notes
 
